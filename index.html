@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Layout Kursi - Seat Grid Builder</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            gblue: {
+              50: '#e8f0fe',
+              100: '#d2e3fc',
+              500: '#1a73e8',
+              600: '#1967d2',
+              700: '#185abc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Prevent text selection while drag-painting seats */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Smooth popover entrance */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop-in {
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navbar (Google Workspace Style) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gblue-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-semibold text-base sm:text-lg text-slate-900 leading-tight">Master Layout Kursi</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gblue-50 text-gblue-600 border border-gblue-100">
+              Visual Builder
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Atur dimensi tabel kursi, lorong, dan tipe kursi secara visual</p>
+        </div>
+      </div>
+
+      <!-- Quick Preset & Save Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Preset Dropdown -->
+        <div class="relative">
+          <button id="presetBtn" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+            <span class="hidden md:inline">Template Cepat</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <div id="presetMenu" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 animate-pop-in">
+            <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pilih Preset Layout</div>
+            <button type="button" onclick="applyPreset('bus22')" class="w-full text-left px-3.5 py-2 text-sm hover:bg-gblue-50 hover:text-gblue-600 flex items-center justify-between">
+              <span>Bus Eksekutif (2-2)</span>
+              <span class="text-xs text-slate-400">5 × 10</span>
+            </button>
+            <button type="button" onclick="applyPreset('cinema')" class="w-full text-left px-3.5 py-2 text-sm hover:bg-gblue-50 hover:text-gblue-600 flex items-center justify-between">
+              <span>Mini Cinema Studio</span>
+              <span class="text-xs text-slate-400">10 × 7</span>
+            </button>
+            <button type="button" onclick="applyPreset('train')" class="w-full text-left px-3.5 py-2 text-sm hover:bg-gblue-50 hover:text-gblue-600 flex items-center justify-between">
+              <span>Gerbong Kereta (2-2)</span>
+              <span class="text-xs text-slate-400">5 × 12</span>
+            </button>
+            <button type="button" onclick="applyPreset('shuttle')" class="w-full text-left px-3.5 py-2 text-sm hover:bg-gblue-50 hover:text-gblue-600 flex items-center justify-between">
+              <span>Travel / Hiace (1-2)</span>
+              <span class="text-xs text-slate-400">4 × 5</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="saveLayoutBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-gblue-500 hover:bg-gblue-600 active:bg-gblue-700 rounded-lg shadow-sm transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Simpan Master</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Metadata, Google Docs Grid Picker & Brush Tools (4 cols on lg) -->
+    <aside class="lg:col-span-4 space-y-5">
+
+      <!-- Card 1: Metadata Master Layout -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-4">
+          <i data-lucide="file-text" class="w-4 h-4 text-gblue-500"></i>
+          Informasi Master Layout
+        </h2>
+        <div class="space-y-3.5">
+          <div>
+            <label for="layoutName" class="block text-xs font-medium text-slate-600 mb-1">Nama Master Layout <span class="text-rose-500">*</span></label>
+            <input id="layoutName" type="text" value="Bus Pariwisata VIP 40 Seat" placeholder="Contoh: Studio 1 / Bus Eksekutif 2-2"
+              class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-gblue-500/30 focus:border-gblue-500 transition" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="layoutCategory" class="block text-xs font-medium text-slate-600 mb-1">Kategori Armada / Ruang</label>
+              <select id="layoutCategory" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-gblue-500/30 focus:border-gblue-500 transition">
+                <option value="BUS">Bus / Travel</option>
+                <option value="CINEMA">Bioskop / Teater</option>
+                <option value="TRAIN">Kereta Api</option>
+                <option value="EVENT">Aula / Event</option>
+              </select>
+            </div>
+            <div>
+              <label for="layoutCode" class="block text-xs font-medium text-slate-600 mb-1">Kode Master</label>
+              <input id="layoutCode" type="text" value="MST-BUS-01"
+                class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-gblue-500/30 focus:border-gblue-500 transition" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Google Docs Style Table Grid Picker -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <i data-lucide="table" class="w-4 h-4 text-gblue-500"></i>
+            Dimensi Grid Kursi
+          </h2>
+          <span id="currentDimBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-gblue-50 text-gblue-600 border border-gblue-100">
+            5 × 8
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-500 mb-3.5 leading-relaxed">
+          Pilih ukuran tabel kursi seperti fitur <strong>Sisipkan Tabel</strong> pada Google Dokumen untuk membentuk jumlah kolom dan baris.
+        </p>
+
+        <!-- Trigger Button for Google Docs Grid Popover -->
+        <div class="relative">
+          <button id="gridPickerTrigger" type="button"
+            class="w-full flex items-center justify-between px-4 py-2.5 bg-white hover:bg-gblue-50/60 border-2 border-gblue-500/80 rounded-xl text-sm font-medium text-slate-800 shadow-sm transition group">
+            <span class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-gblue-50 text-gblue-600 flex items-center justify-center group-hover:bg-gblue-500 group-hover:text-white transition">
+                <i data-lucide="grid" class="w-4 h-4"></i>
+              </span>
+              <span>Sisipkan Grid Kursi (<span id="triggerDimText">5 × 8</span>)</span>
+            </span>
+            <i data-lucide="chevron-down" id="pickerChevron" class="w-4 h-4 text-slate-500 transition-transform duration-200"></i>
+          </button>
+
+          <!-- Google Docs Inspired Popover -->
+          <div id="googleDocsGridPopover"
+            class="hidden mt-2 w-full bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 z-30 animate-pop-in">
+            <!-- Header inside popover mimicking Google Docs submenu -->
+            <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-600">
+                <i data-lucide="table-2" class="w-4 h-4 text-gblue-500"></i>
+                <span>Pilih Ukuran Grid</span>
+              </div>
+              <span class="text-[11px] text-slate-400">Arahkan & klik</span>
+            </div>
+
+            <!-- Dynamic Interactive Hover Matrix -->
+            <div class="flex justify-center overflow-x-auto py-1">
+              <div id="hoverGridMatrix" class="inline-grid gap-1 p-1 bg-slate-50/70 rounded-lg border border-slate-100 no-select"
+                aria-label="Pemilih dimensi grid kursi">
+                <!-- Cells generated dynamically via JS -->
+              </div>
+            </div>
+
+            <!-- Live Dimension Footer (Exact Google Docs "4 x 3" style) -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col items-center">
+              <div id="hoverDimensionReadout" class="text-sm font-semibold text-slate-800 tracking-tight">
+                5 × 8
+              </div>
+              <div id="hoverDimensionSub" class="text-[11px] text-slate-500">
+                5 Kolom × 8 Baris (Maks. 40 slot)
+              </div>
+            </div>
+
+            <!-- Manual Numeric Input Fallback -->
+            <div class="mt-3 pt-3 border-t border-slate-100">
+              <div class="text-[11px] font-medium text-slate-500 mb-2">Atau masukkan ukuran kustom (maks. 20×25):</div>
+              <div class="flex items-center gap-2">
+                <div class="flex-1">
+                  <input id="manualCols" type="number" min="1" max="20" value="5" aria-label="Jumlah Kolom"
+                    class="w-full px-2.5 py-1.5 text-xs text-center font-semibold border border-slate-300 rounded-lg focus:outline-none focus:border-gblue-500" />
+                  <span class="block text-[10px] text-center text-slate-400 mt-0.5">Kolom</span>
+                </div>
+                <span class="text-slate-400 font-bold text-xs pb-4">×</span>
+                <div class="flex-1">
+                  <input id="manualRows" type="number" min="1" max="25" value="8" aria-label="Jumlah Baris"
+                    class="w-full px-2.5 py-1.5 text-xs text-center font-semibold border border-slate-300 rounded-lg focus:outline-none focus:border-gblue-500" />
+                  <span class="block text-[10px] text-center text-slate-400 mt-0.5">Baris</span>
+                </div>
+                <button id="applyManualDimBtn" type="button"
+                  class="px-3 py-1.5 mb-4 text-xs font-medium bg-gblue-500 hover:bg-gblue-600 text-white rounded-lg transition">
+                  Terapkan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Brush / Tipe Sel Tools -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <i data-lucide="paintbrush" class="w-4 h-4 text-gblue-500"></i>
+            Mode Kuas / Tipe Slot
+          </h2>
+          <span class="text-[11px] text-slate-400">Klik atau seret pada grid</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5" id="brushSelector">
+          <!-- Regular Seat -->
+          <button type="button" data-brush="seat"
+            class="brush-btn active flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-gblue-500 bg-gblue-50/70 text-left transition">
+            <span class="w-8 h-8 rounded-lg bg-white border border-gblue-200 text-gblue-600 flex items-center justify-center shrink-0 shadow-xs">
+              <i data-lucide="armchair" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">Kursi Reguler</div>
+              <div class="text-[10px] text-slate-500 truncate">Standar penumpang</div>
+            </div>
+          </button>
+
+          <!-- VIP Seat -->
+          <button type="button" data-brush="vip"
+            class="brush-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 text-left transition">
+            <span class="w-8 h-8 rounded-lg bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
+              <i data-lucide="crown" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">Kursi VIP</div>
+              <div class="text-[10px] text-slate-500 truncate">Eksekutif / Premier</div>
+            </div>
+          </button>
+
+          <!-- Aisle / Empty Space -->
+          <button type="button" data-brush="aisle"
+            class="brush-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-left transition">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 border border-dashed border-slate-300 text-slate-500 flex items-center justify-center shrink-0">
+              <i data-lucide="footprints" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">Lorong / Kosong</div>
+              <div class="text-[10px] text-slate-500 truncate">Jalan / spasi kosong</div>
+            </div>
+          </button>
+
+          <!-- Facility / Driver / Door -->
+          <button type="button" data-brush="facility"
+            class="brush-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition">
+            <span class="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="door-open" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">Fasilitas / Pintu</div>
+              <div class="text-[10px] text-slate-500 truncate">Toilet / Pintu / Supir</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Numbering Rules -->
+        <div class="mt-4 pt-4 border-t border-slate-100 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-700">Aturan Penomoran Kursi</div>
+          <label class="flex items-center justify-between gap-2 text-xs text-slate-600 cursor-pointer">
+            <span>Lewati lorong saat menomori kursi</span>
+            <input id="skipAisleNumbering" type="checkbox" checked
+              class="w-4 h-4 rounded text-gblue-500 focus:ring-gblue-500 border-slate-300" />
+          </label>
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Format Label Baris</span>
+            <select id="rowLabelStyle" class="px-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-gblue-500">
+              <option value="alpha">Huruf (A1, A2, B1...)</option>
+              <option value="numeric">Angka (1A, 1B, 2A...)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Right Column: Interactive Seat Canvas & Live JSON Schema (8 cols on lg) -->
+    <div class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- Summary KPI Strip -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gblue-50 text-gblue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="armchair" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-500">Total Kursi Aktif</div>
+            <div id="statTotalSeats" class="text-lg font-bold text-slate-900">32</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <i data-lucide="user" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-500">Kursi Reguler</div>
+            <div id="statRegularSeats" class="text-lg font-bold text-slate-900">32</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-500">Kursi VIP</div>
+            <div id="statVipSeats" class="text-lg font-bold text-slate-900">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <i data-lucide="footprints" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-500">Slot Lorong / Kosong</div>
+            <div id="statAisleCount" class="text-lg font-bold text-slate-900">8</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Seat Canvas Container -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <!-- Canvas Toolbar -->
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <i data-lucide="eye" class="w-4 h-4 text-gblue-500"></i>
+              Kanvas Layout Kursi
+            </span>
+            <span class="text-xs text-slate-400 hidden sm:inline">• Klik header kolom untuk jadikan lorong</span>
+          </div>
+
+          <!-- Bulk Row/Col Quick Actions -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="modifyGridSize(0, 1)" title="Tambah 1 Baris"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-gblue-400 hover:text-gblue-600 rounded-lg transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Baris
+            </button>
+            <button type="button" onclick="modifyGridSize(1, 0)" title="Tambah 1 Kolom"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-gblue-400 hover:text-gblue-600 rounded-lg transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Kolom
+            </button>
+            <button type="button" onclick="fillAllSeats()" title="Isi semua menjadi kursi reguler"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 text-slate-600 rounded-lg transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Isi
+            </button>
+          </div>
+        </div>
+
+        <!-- Front Orientation Banner (Layar / Depan Kendaraan) -->
+        <div class="pt-6 px-6 flex flex-col items-center">
+          <div class="w-full max-w-md py-1.5 px-4 rounded-full bg-slate-100 border border-slate-200 text-center text-[11px] font-semibold tracking-widest uppercase text-slate-500 shadow-inner">
+            AREA DEPAN / LAYAR / KEMUDI
+          </div>
+        </div>
+
+        <!-- Interactive Grid Canvas -->
+        <div class="p-6 overflow-x-auto flex justify-center items-start min-h-[360px] no-select">
+          <div id="seatCanvasWrapper" class="inline-block">
+            <!-- Dynamically rendered grid table -->
+          </div>
+        </div>
+
+        <!-- Legend Footer -->
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-gblue-50 border border-gblue-500 inline-block"></span>
+              Kursi Reguler
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-500 inline-block"></span>
+              Kursi VIP
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-slate-100 border border-dashed border-slate-300 inline-block"></span>
+              Lorong / Kosong
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-500 inline-block"></span>
+              Fasilitas / Pintu
+            </span>
+          </div>
+          <span class="text-[11px] text-slate-400">Tips: Tahan klik & geser untuk mengecat banyak sel</span>
+        </div>
+      </section>
+
+      <!-- JSON Output Schema Preview Panel -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <button id="toggleJsonBtn" type="button" class="flex items-center gap-2 text-sm font-semibold text-slate-800 hover:text-gblue-600 transition">
+            <i data-lucide="code-2" class="w-4 h-4 text-gblue-500"></i>
+            <span>Struktur Data JSON (Siap Integrasi API)</span>
+            <i data-lucide="chevron-down" id="jsonChevron" class="w-4 h-4 text-slate-400 transition-transform"></i>
+          </button>
+
+          <button id="copyJsonBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-gblue-50 hover:text-gblue-600 rounded-lg transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copyJsonText">Salin JSON</span>
+          </button>
+        </div>
+
+        <div id="jsonPanelBody" class="bg-slate-900 text-slate-100 p-4 max-h-72 overflow-auto">
+          <pre id="jsonOutput" class="font-mono text-xs leading-relaxed text-emerald-300"></pre>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      cols: 5,
+      rows: 8,
+      activeBrush: 'seat', // 'seat' | 'vip' | 'aisle' | 'facility'
+      isPainting: false,
+      skipAisleNumbering: true,
+      rowLabelStyle: 'alpha', // 'alpha' | 'numeric'
+      // 2D matrix [row][col] storing cell type: 'seat' | 'vip' | 'aisle' | 'facility'
+      grid: [],
+      // Google Docs Grid Picker dynamic dimension bounds
+      pickerMaxCols: 10,
+      pickerMaxRows: 8,
+      hoverCol: 5,
+      hoverRow: 8,
+      isPickerOpen: false
+    };
+
+    // Initialize default 5x8 Bus 2-2 layout (Col 2 as aisle)
+    function initDefaultGrid(cols, rows, defaultAisleCol = 2) {
+      const newGrid = [];
+      for (let r = 0; r < rows; r++) {
+        const rowArr = [];
+        for (let c = 0; c < cols; c++) {
+          if (cols >= 4 && c === defaultAisleCol) {
+            rowArr.push('aisle');
+          } else {
+            rowArr.push('seat');
+          }
+        }
+        newGrid.push(rowArr);
+      }
+      state.cols = cols;
+      state.rows = rows;
+      state.grid = newGrid;
+    }
+
+    // Resize grid while preserving existing cell types where possible
+    function resizeGrid(newCols, newRows) {
+      const clampedCols = Math.max(1, Math.min(20, newCols));
+      const clampedRows = Math.max(1, Math.min(25, newRows));
+      const updated = [];
+
+      for (let r = 0; r < clampedRows; r++) {
+        const rowArr = [];
+        for (let c = 0; c < clampedCols; c++) {
+          if (state.grid[r] && state.grid[r][c]) {
+            rowArr.push(state.grid[r][c]);
+          } else {
+            rowArr.push('seat');
+          }
+        }
+        updated.push(rowArr);
+      }
+
+      state.cols = clampedCols;
+      state.rows = clampedRows;
+      state.grid = updated;
+
+      // Sync UI readouts
+      document.getElementById('currentDimBadge').textContent = `${clampedCols} × ${clampedRows}`;
+      document.getElementById('triggerDimText').textContent = `${clampedCols} × ${clampedRows}`;
+      document.getElementById('manualCols').value = clampedCols;
+      document.getElementById('manualRows').value = clampedRows;
+
+      renderSeatCanvas();
+    }
+
+    function modifyGridSize(dCol, dRow) {
+      resizeGrid(state.cols + dCol, state.rows + dRow);
+      showToast(`Dimensi diperbarui menjadi ${state.cols} × ${state.rows}`);
+    }
+
+    function fillAllSeats() {
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          state.grid[r][c] = 'seat';
+        }
+      }
+      renderSeatCanvas();
+      showToast('Semua sel direset menjadi Kursi Reguler');
+    }
+
+    // =========================================================================
+    // GOOGLE DOCS STYLE GRID DIMENSION PICKER
+    // =========================================================================
+    const hoverGridMatrix = document.getElementById('hoverGridMatrix');
+    const hoverDimensionReadout = document.getElementById('hoverDimensionReadout');
+    const hoverDimensionSub = document.getElementById('hoverDimensionSub');
+
+    function renderGoogleDocsPickerMatrix() {
+      hoverGridMatrix.innerHTML = '';
+      hoverGridMatrix.style.gridTemplateColumns = `repeat(${state.pickerMaxCols}, minmax(0, 1fr))`;
+
+      for (let r = 1; r <= state.pickerMaxRows; r++) {
+        for (let c = 1; c <= state.pickerMaxCols; c++) {
+          const cell = document.createElement('div');
+          const isHighlighted = c <= state.hoverCol && r <= state.hoverRow;
+
+          cell.className = `w-5 h-5 sm:w-[22px] sm:h-[22px] rounded-[3px] border cursor-pointer transition-colors duration-75 ${
+            isHighlighted
+              ? 'bg-gblue-50 border-gblue-500 ring-1 ring-gblue-500/30'
+              : 'bg-white border-slate-300 hover:border-gblue-400'
+          }`;
+          cell.dataset.col = c;
+          cell.dataset.row = r;
+
+          // Hover listener with dynamic Google Docs style grid expansion up to 16x14
+          cell.addEventListener('mouseenter', () => {
+            state.hoverCol = c;
+            state.hoverRow = r;
+
+            let needsRebuild = false;
+            if (c === state.pickerMaxCols && state.pickerMaxCols < 16) {
+              state.pickerMaxCols++;
+              needsRebuild = true;
+            } else if (c < state.pickerMaxCols - 1 && state.pickerMaxCols > 10) {
+              state.pickerMaxCols = Math.max(10, c + 1);
+              needsRebuild = true;
+            }
+
+            if (r === state.pickerMaxRows && state.pickerMaxRows < 14) {
+              state.pickerMaxRows++;
+              needsRebuild = true;
+            } else if (r < state.pickerMaxRows - 1 && state.pickerMaxRows > 8) {
+              state.pickerMaxRows = Math.max(8, r + 1);
+              needsRebuild = true;
+            }
+
+            if (needsRebuild) {
+              renderGoogleDocsPickerMatrix();
+            } else {
+              updatePickerHighlight();
+            }
+          });
+
+          // Click to apply dimension
+          cell.addEventListener('click', () => {
+            resizeGrid(c, r);
+            toggleGridPicker(false);
+            showToast(`Grid kursi dibuat: ${c} Kolom × ${r} Baris`);
+          });
+
+          hoverGridMatrix.appendChild(cell);
+        }
+      }
+
+      updatePickerHighlight();
+    }
+
+    function updatePickerHighlight() {
+      const cells = hoverGridMatrix.children;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const c = parseInt(cell.dataset.col, 10);
+        const r = parseInt(cell.dataset.row, 10);
+        const isHighlighted = c <= state.hoverCol && r <= state.hoverRow;
+
+        if (isHighlighted) {
+          cell.classList.remove('bg-white', 'border-slate-300');
+          cell.classList.add('bg-gblue-50', 'border-gblue-500', 'ring-1', 'ring-gblue-500/30');
+        } else {
+          cell.classList.remove('bg-gblue-50', 'border-gblue-500', 'ring-1', 'ring-gblue-500/30');
+          cell.classList.add('bg-white', 'border-slate-300');
+        }
+      }
+
+      hoverDimensionReadout.textContent = `${state.hoverCol} × ${state.hoverRow}`;
+      hoverDimensionSub.textContent = `${state.hoverCol} Kolom × ${state.hoverRow} Baris (Maks. ${state.hoverCol * state.hoverRow} slot)`;
+    }
+
+    function toggleGridPicker(forceState) {
+      const popover = document.getElementById('googleDocsGridPopover');
+      const chevron = document.getElementById('pickerChevron');
+      state.isPickerOpen = typeof forceState === 'boolean' ? forceState : !state.isPickerOpen;
+
+      if (state.isPickerOpen) {
+        state.hoverCol = Math.min(16, state.cols);
+        state.hoverRow = Math.min(14, state.rows);
+        state.pickerMaxCols = Math.max(10, Math.min(16, state.cols + 1));
+        state.pickerMaxRows = Math.max(8, Math.min(14, state.rows + 1));
+        renderGoogleDocsPickerMatrix();
+        popover.classList.remove('hidden');
+        chevron.classList.add('rotate-180');
+      } else {
+        popover.classList.add('hidden');
+        chevron.classList.remove('rotate-180');
+      }
+    }
+
+    // =========================================================================
+    // SEAT LABELING & CANVAS RENDERING
+    // =========================================================================
+    function getRowPrefix(rowIndex) {
+      if (state.rowLabelStyle === 'numeric') {
+        return `${rowIndex + 1}`;
+      }
+      // Excel-like A, B, C... Z, AA
+      let label = '';
+      let n = rowIndex;
+      while (n >= 0) {
+        label = String.fromCharCode((n % 26) + 65) + label;
+        n = Math.floor(n / 26) - 1;
+      }
+      return label;
+    }
+
+    function getColAlpha(colIndex) {
+      let label = '';
+      let n = colIndex;
+      while (n >= 0) {
+        label = String.fromCharCode((n % 26) + 65) + label;
+        n = Math.floor(n / 26) - 1;
+      }
+      return label;
+    }
+
+    function generateSeatCode(rowIndex, seatCounterInRow, rawColIndex) {
+      const colSeq = state.skipAisleNumbering ? seatCounterInRow : rawColIndex + 1;
+      if (state.rowLabelStyle === 'numeric') {
+        return `${rowIndex + 1}${getColAlpha(colSeq - 1)}`;
+      }
+      return `${getRowPrefix(rowIndex)}${colSeq}`;
+    }
+
+    function renderSeatCanvas() {
+      const wrapper = document.getElementById('seatCanvasWrapper');
+      wrapper.innerHTML = '';
+
+      const table = document.createElement('div');
+      table.className = 'inline-flex flex-col gap-2';
+
+      // Top Column Headers (1, 2, 3...) - Clicking toggles whole column as aisle
+      const headerRow = document.createElement('div');
+      headerRow.className = 'flex items-center gap-2';
+
+      // Corner spacer
+      const cornerSpacer = document.createElement('div');
+      cornerSpacer.className = 'w-8 h-7 flex items-center justify-center text-[10px] font-semibold text-slate-400';
+      cornerSpacer.textContent = '#';
+      headerRow.appendChild(cornerSpacer);
+
+      for (let c = 0; c < state.cols; c++) {
+        const colBtn = document.createElement('button');
+        colBtn.type = 'button';
+        colBtn.title = `Klik untuk mengubah seluruh Kolom ${c + 1} menjadi Lorong / Kursi`;
+        colBtn.className = 'w-12 h-7 rounded-lg bg-slate-100 hover:bg-gblue-100 text-slate-600 hover:text-gblue-700 text-xs font-semibold flex items-center justify-center transition';
+        colBtn.textContent = c + 1;
+        colBtn.addEventListener('click', () => toggleColumnAisle(c));
+        headerRow.appendChild(colBtn);
+      }
+      table.appendChild(headerRow);
+
+      let totalRegular = 0;
+      let totalVip = 0;
+      let totalAisle = 0;
+      const exportSeats = [];
+
+      // Render Rows
+      for (let r = 0; r < state.rows; r++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex items-center gap-2';
+
+        // Row Header Label (A, B, C...)
+        const rowHeader = document.createElement('button');
+        rowHeader.type = 'button';
+        rowHeader.title = `Klik untuk mengubah Baris ${getRowPrefix(r)}`;
+        rowHeader.className = 'w-8 h-12 rounded-lg bg-slate-100 hover:bg-gblue-100 text-slate-600 hover:text-gblue-700 text-xs font-bold flex items-center justify-center transition shrink-0';
+        rowHeader.textContent = getRowPrefix(r);
+        rowHeader.addEventListener('click', () => toggleRowType(r));
+        rowDiv.appendChild(rowHeader);
+
+        let seatCounter = 0;
+
+        for (let c = 0; c < state.cols; c++) {
+          const type = state.grid[r][c];
+          const cellBtn = document.createElement('div');
+          cellBtn.dataset.r = r;
+          cellBtn.dataset.c = c;
+
+          let seatCode = null;
+          if (type === 'seat' || type === 'vip') {
+            seatCounter++;
+            seatCode = generateSeatCode(r, seatCounter, c);
+            if (type === 'seat') totalRegular++;
+            if (type === 'vip') totalVip++;
+          } else if (type === 'aisle') {
+            totalAisle++;
+          }
+
+          exportSeats.push({
+            row: r + 1,
+            col: c + 1,
+            rowLabel: getRowPrefix(r),
+            type: type,
+            seatCode: seatCode
+          });
+
+          // Styling per cell type
+          if (type === 'seat') {
+            cellBtn.className = 'w-12 h-12 rounded-xl bg-gblue-50/90 border-2 border-gblue-500 text-gblue-700 hover:bg-gblue-100 flex flex-col items-center justify-center cursor-pointer shadow-xs transition-transform active:scale-95';
+            cellBtn.innerHTML = `
+              <svg class="w-4 h-4 mb-0.5 text-gblue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"/><path d="M5 18v2"/><path d="M19 18v2"/>
+              </svg>
+              <span class="text-[11px] font-bold leading-none">${seatCode}</span>
+            `;
+          } else if (type === 'vip') {
+            cellBtn.className = 'w-12 h-12 rounded-xl bg-amber-50 border-2 border-amber-500 text-amber-800 hover:bg-amber-100 flex flex-col items-center justify-center cursor-pointer shadow-xs transition-transform active:scale-95';
+            cellBtn.innerHTML = `
+              <svg class="w-4 h-4 mb-0.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>
+              </svg>
+              <span class="text-[11px] font-bold leading-none">${seatCode}</span>
+            `;
+          } else if (type === 'facility') {
+            cellBtn.className = 'w-12 h-12 rounded-xl bg-emerald-50 border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-100 flex flex-col items-center justify-center cursor-pointer transition-transform active:scale-95';
+            cellBtn.innerHTML = `
+              <svg class="w-4 h-4 mb-0.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
+              </svg>
+              <span class="text-[9px] font-semibold uppercase tracking-tight">FSL</span>
+            `;
+          } else {
+            // Aisle / Empty
+            cellBtn.className = 'w-12 h-12 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-300 hover:border-slate-400 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition';
+            cellBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>`;
+          }
+
+          // Paint interactions (click & drag)
+          cellBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            state.isPainting = true;
+            applyBrushToCell(r, c, true);
+          });
+
+          cellBtn.addEventListener('mouseenter', () => {
+            if (state.isPainting) {
+              applyBrushToCell(r, c, false);
+            }
+          });
+
+          rowDiv.appendChild(cellBtn);
+        }
+
+        table.appendChild(rowDiv);
+      }
+
+      wrapper.appendChild(table);
+
+      // Update KPI Stats
+      document.getElementById('statTotalSeats').textContent = totalRegular + totalVip;
+      document.getElementById('statRegularSeats').textContent = totalRegular;
+      document.getElementById('statVipSeats').textContent = totalVip;
+      document.getElementById('statAisleCount').textContent = totalAisle;
+
+      // Update Live JSON Output
+      updateJsonPreview(totalRegular + totalVip, totalRegular, totalVip, exportSeats);
+      lucide.createIcons();
+    }
+
+    function applyBrushToCell(r, c, allowToggle) {
+      const current = state.grid[r][c];
+      if (allowToggle && current === state.activeBrush && state.activeBrush !== 'aisle') {
+        // Clicking the same seat type toggles it to aisle for effortless editing
+        state.grid[r][c] = 'aisle';
+      } else {
+        state.grid[r][c] = state.activeBrush;
+      }
+      renderSeatCanvas();
+    }
+
+    function toggleColumnAisle(colIndex) {
+      const isCurrentlyAisle = state.grid.every(row => row[colIndex] === 'aisle');
+      const targetType = isCurrentlyAisle ? 'seat' : 'aisle';
+      for (let r = 0; r < state.rows; r++) {
+        state.grid[r][colIndex] = targetType;
+      }
+      renderSeatCanvas();
+      showToast(`Kolom ${colIndex + 1} diubah menjadi ${targetType === 'aisle' ? 'Lorong' : 'Kursi Reguler'}`);
+    }
+
+    function toggleRowType(rowIndex) {
+      const isCurrentlyAisle = state.grid[rowIndex].every(cell => cell === 'aisle');
+      const targetType = isCurrentlyAisle ? 'seat' : 'aisle';
+      for (let c = 0; c < state.cols; c++) {
+        state.grid[rowIndex][c] = targetType;
+      }
+      renderSeatCanvas();
+      showToast(`Baris ${getRowPrefix(rowIndex)} diubah menjadi ${targetType === 'aisle' ? 'Lorong' : 'Kursi Reguler'}`);
+    }
+
+    // =========================================================================
+    // JSON SCHEMA PREVIEW & PRESETS
+    // =========================================================================
+    function updateJsonPreview(totalSeats, regularSeats, vipSeats, slots) {
+      const payload = {
+        masterCode: document.getElementById('layoutCode').value.trim() || 'MST-001',
+        name: document.getElementById('layoutName').value.trim() || 'Untitled Layout',
+        category: document.getElementById('layoutCategory').value,
+        dimensions: {
+          columns: state.cols,
+          rows: state.rows
+        },
+        capacity: {
+          total: totalSeats,
+          regular: regularSeats,
+          vip: vipSeats
+        },
+        numberingConfig: {
+          skipAisle: state.skipAisleNumbering,
+          rowLabelStyle: state.rowLabelStyle
+        },
+        slots: slots
+      };
+
+      document.getElementById('jsonOutput').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function applyPreset(presetKey) {
+      document.getElementById('presetMenu').classList.add('hidden');
+
+      if (presetKey === 'bus22') {
+        document.getElementById('layoutName').value = 'Bus Eksekutif 2-2 (38 Seat)';
+        document.getElementById('layoutCategory').value = 'BUS';
+        document.getElementById('layoutCode').value = 'MST-BUS-22';
+        initDefaultGrid(5, 10, 2);
+        // Back row 5 seats & front door
+        state.grid[0][4] = 'facility';
+        state.grid[9][2] = 'seat';
+      } else if (presetKey === 'cinema') {
+        document.getElementById('layoutName').value = 'Mini Cinema Studio 1';
+        document.getElementById('layoutCategory').value = 'CINEMA';
+        document.getElementById('layoutCode').value = 'MST-CIN-01';
+        const g = [];
+        for (let r = 0; r < 7; r++) {
+          const row = [];
+          for (let c = 0; c < 10; c++) {
+            if (c === 2 || c === 7) row.push('aisle');
+            else if (r >= 5) row.push('vip');
+            else row.push('seat');
+          }
+          g.push(row);
+        }
+        state.cols = 10;
+        state.rows = 7;
+        state.grid = g;
+      } else if (presetKey === 'train') {
+        document.getElementById('layoutName').value = 'Gerbong Kereta Eksekutif';
+        document.getElementById('layoutCategory').value = 'TRAIN';
+        document.getElementById('layoutCode').value = 'MST-KAI-EKS';
+        initDefaultGrid(5, 12, 2);
+        state.grid[0][0] = 'facility';
+        state.grid[0][4] = 'facility';
+      } else if (presetKey === 'shuttle') {
+        document.getElementById('layoutName').value = 'Shuttle Hiace 14 Seat';
+        document.getElementById('layoutCategory').value = 'BUS';
+        document.getElementById('layoutCode').value = 'MST-SHL-14';
+        const g = [
+          ['seat', 'aisle', 'facility', 'facility'],
+          ['seat', 'aisle', 'seat', 'seat'],
+          ['seat', 'aisle', 'seat', 'seat'],
+          ['seat', 'aisle', 'seat', 'seat'],
+          ['seat', 'seat', 'seat', 'seat']
+        ];
+        state.cols = 4;
+        state.rows = 5;
+        state.grid = g;
+      }
+
+      document.getElementById('currentDimBadge').textContent = `${state.cols} × ${state.rows}`;
+      document.getElementById('triggerDimText').textContent = `${state.cols} × ${state.rows}`;
+      document.getElementById('manualCols').value = state.cols;
+      document.getElementById('manualRows').value = state.rows;
+
+      renderSeatCanvas();
+      showToast('Template layout berhasil dimuat');
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER
+    // =========================================================================
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 animate-pop-in';
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    window.addEventListener('mouseup', () => {
+      state.isPainting = false;
+    });
+
+    document.getElementById('gridPickerTrigger').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleGridPicker();
+    });
+
+    document.getElementById('applyManualDimBtn').addEventListener('click', () => {
+      const cols = parseInt(document.getElementById('manualCols').value, 10) || 5;
+      const rows = parseInt(document.getElementById('manualRows').value, 10) || 8;
+      resizeGrid(cols, rows);
+      toggleGridPicker(false);
+      showToast(`Grid kustom diterapkan: ${state.cols} × ${state.rows}`);
+    });
+
+    // Brush selection buttons
+    document.querySelectorAll('.brush-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.brush-btn').forEach(b => {
+          b.classList.remove('active', 'border-2', 'border-gblue-500', 'bg-gblue-50/70');
+          b.classList.add('border', 'border-slate-200');
+        });
+        btn.classList.remove('border', 'border-slate-200');
+        btn.classList.add('active', 'border-2', 'border-gblue-500', 'bg-gblue-50/70');
+        state.activeBrush = btn.dataset.brush;
+      });
+    });
+
+    // Numbering options & metadata live updates
+    document.getElementById('skipAisleNumbering').addEventListener('change', (e) => {
+      state.skipAisleNumbering = e.target.checked;
+      renderSeatCanvas();
+    });
+
+    document.getElementById('rowLabelStyle').addEventListener('change', (e) => {
+      state.rowLabelStyle = e.target.value;
+      renderSeatCanvas();
+    });
+
+    ['layoutName', 'layoutCategory', 'layoutCode'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => renderSeatCanvas());
+    });
+
+    // Preset menu toggle
+    document.getElementById('presetBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('presetMenu').classList.toggle('hidden');
+    });
+
+    // Close popovers when clicking outside
+    document.addEventListener('click', (e) => {
+      const popover = document.getElementById('googleDocsGridPopover');
+      const trigger = document.getElementById('gridPickerTrigger');
+      if (state.isPickerOpen && !popover.contains(e.target) && !trigger.contains(e.target)) {
+        toggleGridPicker(false);
+      }
+
+      const presetMenu = document.getElementById('presetMenu');
+      const presetBtn = document.getElementById('presetBtn');
+      if (!presetMenu.contains(e.target) && !presetBtn.contains(e.target)) {
+        presetMenu.classList.add('hidden');
+      }
+    });
+
+    // Collapse/expand JSON panel
+    document.getElementById('toggleJsonBtn').addEventListener('click', () => {
+      const body = document.getElementById('jsonPanelBody');
+      const chevron = document.getElementById('jsonChevron');
+      body.classList.toggle('hidden');
+      chevron.classList.toggle('-rotate-90');
+    });
+
+    // Copy JSON using fallback-safe execCommand
+    document.getElementById('copyJsonBtn').addEventListener('click', () => {
+      const jsonText = document.getElementById('jsonOutput').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = jsonText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      const label = document.getElementById('copyJsonText');
+      label.textContent = 'Tersalin!';
+      showToast('Struktur JSON berhasil disalin ke clipboard');
+      setTimeout(() => {
+        label.textContent = 'Salin JSON';
+      }, 2000);
+    });
+
+    // Save Master Layout action
+    document.getElementById('saveLayoutBtn').addEventListener('click', () => {
+      const name = document.getElementById('layoutName').value.trim();
+      if (!name) {
+        showToast('Mohon isi Nama Master Layout terlebih dahulu');
+        document.getElementById('layoutName').focus();
+        return;
+      }
+      showToast(`Master Layout "${name}" (${state.cols}×${state.rows}) berhasil disimpan!`);
+    });
+
+    // Boot application
+    window.addEventListener('DOMContentLoaded', () => {
+      initDefaultGrid(5, 8, 2);
+      renderSeatCanvas();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
